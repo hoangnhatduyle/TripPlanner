@@ -258,6 +258,7 @@ function renderItinerary(t) {
       <div class="panel-head">
         <h3>Day-by-day itinerary</h3>
         <div class="actions">
+          <button class="btn sm" onclick="openItineraryExport()">🖼 Save as image</button>
           <button class="btn sm" onclick="openTimeSlotsEditor()">⏱ Edit time slots</button>
         </div>
       </div>
