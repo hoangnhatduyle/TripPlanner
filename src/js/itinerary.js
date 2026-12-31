@@ -474,12 +474,25 @@ function openTimeSlotsEditor() {
         if (!newSlots.length) return alert("No slots generated — make sure first slot is before last slot.");
         const oldSlots = t.timeSlots || TIME_SLOTS_DEFAULT;
         t.timeSlots = newSlots;
+        // Remap by wall-clock time (not by index) so events keep their real time.
+        // An event whose exact time isn't on the new grid snaps to the slot that contains it.
+        const newMins = newSlots.map(parseTime12);
+        const newIv = newMins.length > 1 ? newMins[1] - newMins[0] : iv;
+        const slotAtOrBefore = (min) => {
+          let idx = -1;
+          for (let i = 0; i < newMins.length; i++) { if (newMins[i] <= min) idx = i; else break; }
+          return idx;
+        };
         t.itinerary.forEach(d => {
           d.events = (d.events || []).map(ev => {
-            const timeLabel = oldSlots[ev.startSlot];
-            const newStart  = timeLabel ? newSlots.indexOf(timeLabel) : -1;
-            return { ...ev, startSlot: newStart >= 0 ? newStart : Math.min(ev.startSlot, newSlots.length - 1) };
-          }).filter(ev => ev.startSlot >= 0 && ev.startSlot < newSlots.length);
+            const sMin = parseTime12(oldSlots[ev.startSlot]);
+            if (sMin === null) return { ...ev, startSlot: Math.min(ev.startSlot, newSlots.length - 1) };
+            const oldIv = oldSlots.length > 1 ? (parseTime12(oldSlots[1]) - parseTime12(oldSlots[0])) : iv;
+            const durMin = (ev.span || 1) * oldIv;
+            const newStart = Math.max(0, slotAtOrBefore(sMin)); // before first slot → clamp to first
+            const newSpan = Math.max(1, Math.min(Math.round(durMin / newIv), newSlots.length - newStart));
+            return { ...ev, startSlot: newStart, span: newSpan };
+          }).filter(Boolean);
         });
         mutate({ type: 'syncTimeSlots', tripId: t.id, timeSlots: t.timeSlots, days: t.itinerary });
         closeModal(); render();
