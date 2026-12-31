@@ -11,6 +11,7 @@ import './packing.js';
 import './photos.js';
 import './expenses.js';
 import './itinerary.js';
+import './itinerary-export.js';
 import './overview.js';
 import './documents.js';
 import './share.js';
